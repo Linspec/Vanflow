@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VanFlow — Logística Corporativa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+    <nav class="bg-slate-900 text-white shadow">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-6">
+                <a href="{% url 'dashboard' %}" class="flex items-center gap-2">
+                    <span class="bg-blue-600 text-white font-bold px-2.5 py-1 rounded-lg text-sm">VF</span>
+                    <div>
+                        <h1 class="font-bold leading-tight">VanFlow</h1>
+                        <p class="text-xs text-slate-400">Logística Corporativa</p>
+                    </div>
+                </a>
+
+                <div class="flex items-center gap-2 text-xs">
+                    <a href="{% url 'dashboard' %}" class="px-3 py-1.5 rounded-md {% if request.resolver_match.url_name == 'dashboard' %}bg-slate-800 text-white font-semibold{% else %}text-slate-300 hover:text-white{% endif %}">
+                        Agenda
+                    </a>
+                    <a href="{% url 'weekly_preview' %}" class="px-3 py-1.5 rounded-md {% if request.resolver_match.url_name == 'weekly_preview' %}bg-slate-800 text-white font-semibold{% else %}text-slate-300 hover:text-white{% endif %}">
+                        Prévia Semanal
+                    </a>
+                    <a href="{% url 'stop_suggestions' %}" class="px-3 py-1.5 rounded-md {% if request.resolver_match.url_name == 'stop_suggestions' %}bg-slate-800 text-white font-semibold{% else %}text-slate-300 hover:text-white{% endif %}">
+                        Novos Pontos
+                    </a>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 text-xs">
+                <span class="text-slate-400 hidden sm:inline">Testar como:</span>
+                <a href="{% url 'demo_switch' 'passageiro_demo' %}" class="px-2.5 py-1.5 rounded-md {% if user.role == 'PASSENGER' %}bg-blue-600 font-semibold{% else %}bg-slate-800 hover:bg-slate-700{% endif %}">Passageiro</a>
+                <a href="{% url 'demo_switch' 'motorista_demo' %}" class="px-2.5 py-1.5 rounded-md {% if user.role == 'DRIVER' %}bg-amber-600 font-semibold{% else %}bg-slate-800 hover:bg-slate-700{% endif %}">Motorista</a>
+                <a href="{% url 'demo_switch' 'admin_demo' %}" class="px-2.5 py-1.5 rounded-md {% if user.role == 'ADMIN' %}bg-emerald-600 font-semibold{% else %}bg-slate-800 hover:bg-slate-700{% endif %}">Admin</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-5xl mx-auto px-4 py-6">
+        {% if messages %}
+            <div class="space-y-2 mb-5">
+                {% for message in messages %}
+                    <div class="p-3 rounded-lg text-sm font-medium {% if message.tags == 'error' %}bg-red-100 text-red-800{% elif message.tags == 'warning' %}bg-amber-100 text-amber-800{% elif message.tags == 'success' %}bg-emerald-100 text-emerald-800{% else %}bg-blue-100 text-blue-800{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

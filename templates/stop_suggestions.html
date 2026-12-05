@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-6">
+    <h2 class="text-2xl font-bold text-slate-900">Solicitação e Votação de Novos Pontos</h2>
+    <p class="text-sm text-slate-500">Sugira paradas novas ou vote nas sugestões da equipe. Pontos aprovados entram direto na rota.</p>
+</div>
+
+<!-- Formulário para sugerir novo ponto -->
+{% if routes %}
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mb-6">
+    <h3 class="font-bold text-slate-900 text-sm mb-3">Sugerir um novo ponto de embarque</h3>
+    <form method="post" action="{% url 'create_suggestion' %}" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+        {% csrf_token %}
+        <select name="route_id" required class="border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            {% for r in routes %}
+                <option value="{{ r.id }}">{{ r.name }}</option>
+            {% endfor %}
+        </select>
+        <input type="text" name="stop_name" placeholder="Nome do ponto (ex: Campo de São Bento)" required class="border border-slate-300 rounded-lg px-3 py-2">
+        <input type="text" name="neighborhood" placeholder="Bairro / Referência" required class="border border-slate-300 rounded-lg px-3 py-2">
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2">Enviar Sugestão</button>
+    </form>
+</div>
+{% endif %}
+
+<!-- Lista de sugestões e votação -->
+<div class="space-y-4">
+    {% for item in suggestions %}
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">{{ item.obj.route.name }}</span>
+                    {% if item.obj.status == "APPROVED" %}
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">✓ Aprovado na rota</span>
+                    {% elif item.obj.status == "COUNTERPROPOSAL" %}
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Contraproposta do Admin</span>
+                    {% elif item.obj.status == "REJECTED" %}
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">Não aprovado</span>
+                    {% else %}
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">Em votação</span>
+                    {% endif %}
+                </div>
+                <h3 class="font-bold text-slate-900 mt-1.5">{{ item.obj.stop_name }}</h3>
+                <p class="text-xs text-slate-500">
+                    {{ item.obj.neighborhood }} • Sugerido por {{ item.obj.suggested_by.public_display_name|default:"Equipe" }} em {{ item.obj.created_at|date:"d/m/Y" }}
+                </p>
+            </div>
+
+            <!-- Botão de Voto -->
+            <div class="flex items-center gap-3">
+                <div class="text-center px-3 py-1 bg-slate-50 border border-slate-200 rounded-xl">
+                    <span class="block text-lg font-bold text-slate-900 leading-none">{{ item.obj.votes_count }}</span>
+                    <span class="text-[10px] uppercase text-slate-500 font-semibold">votos</span>
+                </div>
+
+                {% if item.obj.status == "PENDING" or item.obj.status == "COUNTERPROPOSAL" %}
+                <form method="post" action="{% url 'vote_suggestion' item.obj.id %}">
+                    {% csrf_token %}
+                    <button class="text-xs font-semibold px-3.5 py-2 rounded-lg {% if item.has_voted %}bg-slate-200 text-slate-700 hover:bg-slate-300{% else %}bg-blue-600 text-white hover:bg-blue-700{% endif %}">
+                        {% if item.has_voted %}✓ Votado (Tirar){% else %}👍 Apoiar ponto{% endif %}
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if item.obj.admin_response %}
+        <div class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            <strong>Retorno da Logística:</strong> {{ item.obj.admin_response }}
+        </div>
+        {% endif %}
+
+        <!-- Painel de avaliação do Admin -->
+        {% if user.role == "ADMIN" %}
+        <form method="post" action="{% url 'review_suggestion' item.obj.id %}"
+              x-data="{ decision: '{% if item.obj.status == 'PENDING' %}APPROVED{% else %}{{ item.obj.status }}{% endif %}' }"
+              class="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs">
+            {% csrf_token %}
+            <div class="flex flex-wrap items-center gap-2">
+                <select name="status" x-model="decision" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium">
+                    <option value="APPROVED">Aprovar e adicionar à rota</option>
+                    <option value="COUNTERPROPOSAL">Enviar Contraproposta</option>
+                    <option value="REJECTED">Não aprovar</option>
+                </select>
+                <input type="text" name="admin_response" value="{{ item.obj.admin_response }}" placeholder="Motivo / Recado pra equipe (opcional)" class="flex-1 min-w-[220px] border border-slate-300 rounded-lg px-3 py-1.5">
+                <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-3.5 py-1.5 rounded-lg">Salvar Decisão</button>
+            </div>
+
+            <!-- Campos pra editar o ponto direto (destacado em amarelo quando for Contraproposta) -->
+            <div x-show="decision === 'COUNTERPROPOSAL' || decision === 'APPROVED'"
+                 :class="decision === 'COUNTERPROPOSAL' ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'"
+                 class="grid grid-cols-1 md:grid-cols-2 gap-2 p-2.5 border rounded-lg transition">
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">
+                        <span x-show="decision === 'COUNTERPROPOSAL'">Novo nome do ponto (Contraproposta):</span>
+                        <span x-show="decision !== 'COUNTERPROPOSAL'">Nome final do ponto na rota:</span>
+                    </label>
+                    <input type="text" name="new_stop_name" value="{{ item.obj.stop_name }}" class="w-full border border-slate-300 rounded-md px-2.5 py-1.5 bg-white">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Bairro / Referência:</label>
+                    <input type="text" name="new_neighborhood" value="{{ item.obj.neighborhood }}" class="w-full border border-slate-300 rounded-md px-2.5 py-1.5 bg-white">
+                </div>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+    {% empty %}
+    <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+        Nenhuma sugestão de ponto cadastrada ainda. Seja o primeiro a sugerir!
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
