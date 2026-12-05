@@ -5,7 +5,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-trocar-em-producao-nao-subir-assim")
 DEBUG = os.environ.get("DJANGO_DEBUG", "True") == "True"
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+ALLOWED_HOSTS = ["127.0.0.1", "localhost", ".pythonanywhere.com"]
+CSRF_TRUSTED_ORIGINS = ["https://*.pythonanywhere.com"]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
